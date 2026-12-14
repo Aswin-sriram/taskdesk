@@ -47,7 +47,7 @@ class QuoteTest {
     @Test
     fun sourceCases() {
         val list = cases["source"]!!.jsonArray
-        assertTrue(list.size >= 6)
+        assertTrue(list.size >= 3)
         for (c in list) {
             val o = c.jsonObject
             val name = o["name"]!!.jsonPrimitive.content

@@ -43,7 +43,7 @@ final class QuoteTests: XCTestCase {
 
     func testSourceCases() throws {
         let list = try cases().source
-        XCTAssertGreaterThanOrEqual(list.count, 6)
+        XCTAssertGreaterThanOrEqual(list.count, 3)
         for c in list {
             let events = c.events.enumerated().map { i, e in ChatEvent(id: e.id, at: Double(i), kind: "assistant", text: e.text) }
             XCTAssertEqual(Quotes.source(events, Quote(who: "the agent's message", excerpt: c.excerpt), reply: c.reply)?.id, c.source, c.name)

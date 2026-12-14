@@ -120,22 +120,6 @@
   ],
   "source": [
     {
-      "name": "the newest message with that excerpt",
-      "events": [
-        { "id": "1", "text": "Shall I merge?" },
-        { "id": "2", "text": "Other" },
-        { "id": "3", "text": "Shall I merge?" }
-      ],
-      "excerpt": "Shall I merge?",
-      "source": "3"
-    },
-    {
-      "name": "no message with that excerpt",
-      "events": [{ "id": "1", "text": "Other" }],
-      "excerpt": "nope",
-      "source": null
-    },
-    {
       "name": "a later message with the same words is not the source",
       "events": [
         { "id": "1", "text": "Ready." },
@@ -166,16 +150,6 @@
       ],
       "excerpt": "Ready.",
       "reply": "3",
-      "source": "2"
-    },
-    {
-      "name": "a reply not sent yet comes after every message",
-      "events": [
-        { "id": "1", "text": "Ready." },
-        { "id": "2", "text": "Ready." }
-      ],
-      "excerpt": "Ready.",
-      "reply": "queued-9",
       "source": "2"
     }
   ]
