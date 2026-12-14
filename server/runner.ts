@@ -5575,9 +5575,11 @@ export function recover() {
     updateTask(t.id, { queue: [] });
     // Read before send(): the task object is live and send() sets it to working.
     const asked = t.status === 'input' && t.pending === 'ask' && openAsks(t.id).length > 0;
-    // The session went on in its relay while the service restarted: attach again, the turn goes on where it is.
+    // The session went on in its relay while the service restarted: attach again, the turn goes on where it is. In
+    // its owner's scope, as deliver(), startHeld() and closeOne() start a turn: on a shared server the reattached turn
+    // and the turns chained after it read the owner's settings, places and name, not the server's (#2909).
     if (snap && reattachable(t, snap)) {
-      void reattach(t, snap, queued, asked).catch((e) => console.error(`[${t.id}] reattach: ${String(e)}`));
+      void asPerson(t.owner ?? null, () => reattach(t, snap, queued, asked)).catch((e) => console.error(`[${t.id}] reattach: ${String(e)}`));
       continue;
     }
     resumeAfterRestart(t, queued, asked);
