@@ -17,5 +17,10 @@ process.env.TASKDESK_CODEX_TRANSPORT ??= 'sdk';
 // done, and on Linux and macOS its report goes to the runner through a pipe that Node writes to asynchronously, so the
 // end of the report could still be waiting and was lost: a failing test went unnamed and the counts changed from run
 // to run (#4865, nodejs/node#64833). Blocking writes put every line in the pipe before the process can end (files and
-// terminals there are written synchronously already).
-(process.stdout as unknown as { _handle?: { setBlocking?: (on: boolean) => unknown } })._handle?.setBlocking?.(true);
+// terminals there are written synchronously already). Only in a test file's own process, which `node --test` marks with
+// NODE_TEST_CONTEXT: the runner's and a direct import's stdout stay as they are, and a handle that refuses never throws.
+if (process.env.NODE_TEST_CONTEXT) {
+  try {
+    (process.stdout as unknown as { _handle?: { setBlocking?: (on: boolean) => unknown } })._handle?.setBlocking?.(true);
+  } catch {}
+}
