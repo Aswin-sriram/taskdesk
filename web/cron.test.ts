@@ -55,6 +55,21 @@ test("cronText: what it cannot say plainly stays the cron line", () => {
   for (const cron of ["0 9 31 4 *", "0 9 30 2 *", "0 9 1 13 *", "0 9 1,15 * *", "0 9 * * mon", "0 9 1 1-3 *", "*/7 */2 * * *x", "5 9", "garbage"]) assert.equal(cronText(cron), cron, cron);
 });
 
+// #4914: "Monthly" and "Every N months" only for a day every month it names has (February with 29 days, as the yearly
+// words): else the job runs less often than the words say, and the cron line stays.
+test("cronText: a day some of its months do not have is not called monthly", () => {
+  for (const cron of ["0 9 30 * *", "0 9 31 * *", "0 9 31 */2 *", "0 9 31 */3 *", "0 9 31 */4 *", "0 9 31 */1 *"]) {
+    assert.equal(cronText(cron), cron, cron);
+    assert.equal(cronText(cron, true), cron, cron);
+  }
+  assert.equal(cronText("0 9 29 * *"), "Monthly on the 29th at 9:00");
+  assert.equal(cronText("0 9 28 * *"), "Monthly on the 28th at 9:00");
+  // Every month */2 names (January, March, May, July, September, November) has a 30th, and */6 (January, July) a 31st;
+  // */4 (January, May, September) has no 31st in September, so it stays the cron line above.
+  assert.equal(cronText("0 9 30 */2 *"), "Every 2 months on the 30th at 9:00");
+  assert.equal(cronText("0 9 31 */6 *"), "Every 6 months on the 31st at 9:00");
+});
+
 test("cronText: an uneven schedule is never described as a fixed interval", () => {
   for (const cron of ["0,5 * * * *", "0-5 * * * *", "0,20,50 * * 1-5", "*/45 * * * *", "*/7 8-18 * * 1-5", "0 */5 * * *", "0 9 1 */5 *"]) {
     assert.equal(cronText(cron), cron);
