@@ -132,6 +132,19 @@ test("linkify: Outlook mailto mentions become names, URLs and addresses links", 
   assert.deepEqual(linkify("Click here<https://example.com>").map((x) => x.text), ["Click ", "here"]);
 });
 
+test("linkify: a bold mark, code tick or closing bracket around a link stays text", () => {
+  const links = (t: string) => linkify(t).filter((x) => x.href).map((x) => x.href);
+  // A plain-text mail writes bold as *…* (Gmail's text part does).
+  assert.deepEqual(linkify("Join here: *https://meet.example.com/abc-defg-hij*"), [{ text: "Join here: *" }, { text: "https://meet.example.com/abc-defg-hij", href: "https://meet.example.com/abc-defg-hij" }, { text: "*" }]);
+  assert.deepEqual(links("*https://example.com/x*."), ["https://example.com/x"]);
+  assert.deepEqual(links("see `https://example.com/x`"), ["https://example.com/x"]);
+  assert.deepEqual(linkify("[https://example.com/x]").map((x) => x.text), ["[", "https://example.com/x", "]"]);
+  assert.deepEqual(links("[see https://example.com/x*]"), ["https://example.com/x"]);
+  // A "]" in a pair stays part of the link.
+  assert.deepEqual(links("https://example.com/a?ids[]=1&ids[2]=3"), ["https://example.com/a?ids[]=1&ids[2]=3"]);
+  assert.deepEqual(links("[see https://example.com/a[1]]"), ["https://example.com/a[1]"]);
+});
+
 test("linkify: mixed-case schemes keep the whole URL and its original path", () => {
   const reset = "HTTPS://example.com/Reset?email=jane@example.com";
   assert.deepEqual(linkify(reset), [{ text: reset, href: reset }]);

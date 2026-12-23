@@ -143,8 +143,18 @@ export type Seg = { text: string; href?: string };
 // "(see https://example.com/x)" and the "(" of "https://example.com(new)" stay text, like the punctuation after it.
 const PAIR = String.raw`\((?:[^\s<>()]|\([^\s<>()]*\))*\)`;
 const URL_BREAK = String.raw`\s<>()，。；：！？、【】（）「」『』《》〈〉“”‘’\u1361-\u1368`;
-const URL_END = String.raw`[^${URL_BREAK}.,;:!?'"]`;
+// An emphasis mark or code tick right after a link is no part of it: a plain-text mail writes bold as "*…*" (Gmail's
+// text part does), so "*https://example.com/x*" links https://example.com/x. A "]" counts only in pairs (`openSquares`).
+const URL_END = String.raw`[^${URL_BREAK}.,;:!?'"*\`]`;
 const WEB_URL = String.raw`https?:\/\/(?:[^${URL_BREAK}/?#]+[/?#](?:[^${URL_BREAK}]|${PAIR})*(?:${URL_END}|${PAIR})|[^${URL_BREAK}]+${URL_END})`;
+
+/** A link without the "]" that closes a bracket opened before it: "[https://example.com/x]" links https://example.com/x,
+ *  while "…?ids[2]=3" and "…/a[1]" keep theirs. */
+function openSquares(url: string): string {
+  let u = url;
+  while (u.endsWith("]") && u.split("]").length > u.split("[").length) u = u.slice(0, -1).replace(/[.,;:!?'"*`]+$/, "");
+  return u;
+}
 
 /** Plain text with its links: URLs and addresses become links, and Outlook's `Name<mailto:x>` / `text<https://…>`
  *  becomes the name (from a mention's @, else the last word) as the link, without the raw address. */
@@ -159,8 +169,9 @@ export function linkify(text: string): Seg[] {
     for (const m of t.matchAll(re)) {
       const i = m.index ?? 0;
       if (i > last) out.push({ text: t.slice(last, i) });
-      out.push(m[1] ? { text: m[1], href: m[1] } : { text: m[2], href: `mailto:${m[2]}` });
-      last = i + m[0].length;
+      const url = m[1] ? openSquares(m[1]) : "";
+      out.push(url ? { text: url, href: url } : { text: m[2], href: `mailto:${m[2]}` });
+      last = i + (url ? url.length : m[0].length);
     }
     if (last < t.length) out.push({ text: t.slice(last) });
   };

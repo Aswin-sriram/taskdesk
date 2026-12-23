@@ -88,6 +88,12 @@ test('joinLink: Amharic punctuation after a meeting link stays outside it', () =
   assert.equal(joinLink({ location: `ስብሰባ ${meet}።` })?.url, meet);
 });
 
+test('joinLink: a bold or code mark around a meeting link stays outside it', () => {
+  const zoom = 'https://us02web.zoom.us/j/123456789';
+  assert.equal(joinLink({ location: `Join: *${zoom}*` })?.url, zoom);
+  assert.equal(joinLink({ location: `Join: \`${zoom}\`` })?.url, zoom);
+});
+
 test('joinLink: accept mixed-case HTTPS in locations and descriptions without changing the URL', () => {
   const url = 'HTTPS://us02web.zoom.us/j/123456789?pwd=AbC';
   assert.deepEqual(joinLink({ location: `Room 2: ${url}.` }), { url, kind: 'zoom' });
