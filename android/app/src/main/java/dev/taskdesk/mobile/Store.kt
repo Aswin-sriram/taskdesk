@@ -1496,6 +1496,7 @@ class Store(app: Application) : AndroidViewModel(app) {
             return
         }
         sending.value = true
+        val pressedAt = System.currentTimeMillis()
         viewModelScope.launch {
             var kept: TextOutbox.Item? = null
             try {
@@ -1513,7 +1514,8 @@ class Store(app: Application) : AndroidViewModel(app) {
                 refreshNow()
                 kept?.let { TextOutbox.remove(it.id) }
                 // A later message of mine went through: older "Not sent" ones of this task wait for Retry (#7396).
-                val pressed = kept?.at ?: System.currentTimeMillis()
+                // The press, not now: a text written while this one's files uploaded is newer.
+                val pressed = kept?.at ?: pressedAt
                 TextOutbox.wentThrough(id, pressed)
                 VoiceOutbox.wentThrough(id, pressed)
             } catch (e: Exception) {
