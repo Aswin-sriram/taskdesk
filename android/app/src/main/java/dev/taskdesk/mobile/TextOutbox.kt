@@ -51,6 +51,9 @@ object TextOutbox {
         /** A message of mine pressed after it went through (OutboxRules.overtakenBy, #7396): it no longer goes out by
          *  itself and waits for Retry, also after an app restart. Retry clears it. */
         val overtaken: Boolean = false,
+        /** The loaded chat does not reach back to it (OutboxRules.reachesBack): it waits for the person, so its line does
+         *  not say it sends by itself. Set again at each resend check (Store `resendKept`). */
+        val outOfReach: Boolean = false,
     ) {
         val failed: Boolean get() = state == OutboxRules.State.FAILED.id
         val msg: OutboxRules.Msg get() = OutboxRules.Msg(text, person, after)
@@ -111,7 +114,7 @@ object TextOutbox {
         if (next.size == now.size) return
         update { cur -> cur.filter { c -> c.taskId != taskId || next.any { it.id == c.id } || now.none { it.id == c.id } } }
         // One whose copy came did go through (only its answer was lost): older ones wait for Retry, as after an answer.
-        now.filter { c -> next.none { it.id == c.id } }.maxOfOrNull { it.at }?.let { wentThrough(taskId, it); VoiceOutbox.wentThrough(taskId, it) }
+        now.filter { c -> next.none { it.id == c.id } }.maxOfOrNull { it.at }?.let { Outboxes.wentThrough(taskId, it) }
     }
 
     fun forTask(taskId: String): List<Item> = items.value.filter { it.taskId == taskId }
@@ -121,7 +124,7 @@ object TextOutbox {
     fun onItsWay(): Boolean = items.value.any { !it.failed }
 
     /** A message of mine in `taskId` pressed at `pressed` went through: the "Not sent" ones pressed before it wait for
-     *  Retry now (OutboxRules.overtakenBy). Pure part `overtook`, tested through the shared cases. */
+     *  Retry now (OutboxRules.overtakenBy, whose cases the shared file runs). Pure part `overtook`. */
     fun wentThrough(taskId: String, pressed: Long) = update { overtook(it, taskId, pressed) }
 
     fun overtook(list: List<Item>, taskId: String, pressed: Long): List<Item> =
@@ -142,5 +145,15 @@ object TextOutbox {
         items.value = next
         val d = dir ?: return
         runCatching { File(d, "outbox.json").writeText(json.encodeToString(ListSerializer(Item.serializer()), next)) }
+    }
+}
+
+/** Both outboxes of the phone (texts and voice messages): a message of mine in `taskId` pressed at `pressed` went
+ *  through, so the "Not sent" ones pressed before it wait for Retry (OutboxRules.overtakenBy, #7396). One place for
+ *  every "went through" spot: an answer, a settled copy, a voice message delivered. */
+object Outboxes {
+    fun wentThrough(taskId: String, pressed: Long) {
+        TextOutbox.wentThrough(taskId, pressed)
+        VoiceOutbox.wentThrough(taskId, pressed)
     }
 }

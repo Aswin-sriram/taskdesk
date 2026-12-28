@@ -151,27 +151,27 @@ final class MessageOutboxTests: XCTestCase {
         var it = MessageOutbox.Item(id: "a", taskId: "t1", text: "x", reply: "x", mode: "continue", askId: nil, note: nil, key: "k",
                                     at: 1_000, after: -1, person: nil, sid: nil, state: .failed, tried: 1_000, failedAt: 2_000)
         // Not since the app started.
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: nil, loadedAt: 9_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: nil, loadedAt: 9_000, others: [], from: nil), [])
         // Back at 5000, the chat loaded at 6000: it goes.
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 6_000), ["a"])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 6_000, others: [], from: nil), ["a"])
         // The chat loaded before the connection came back: it waits (its copy may be there).
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 4_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 4_000, others: [], from: nil), [])
         // Offline.
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: false, backAt: 5_000, loadedAt: 6_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: false, backAt: 5_000, loadedAt: 6_000, others: [], from: nil), [])
         // It failed on this connection (or a try ran on it): the next reconnect.
         it.failedAt = 7_000
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 8_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 8_000, others: [], from: nil), [])
         it.failedAt = 2_000
         it.tried = 5_500
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 8_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 8_000, others: [], from: nil), [])
         // Older than a day: only Retry.
         it.tried = 1_000
-        XCTAssertEqual(MessageOutbox.due([it], now: 1_000 + OutboxRules.autoResendMs + 1, online: true, backAt: 5_000, loadedAt: 8_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 1_000 + OutboxRules.autoResendMs + 1, online: true, backAt: 5_000, loadedAt: 8_000, others: [], from: nil), [])
         // A refusal never goes by itself; one on its way neither.
         it.refused = "no"
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 6_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 6_000, others: [], from: nil), [])
         it.refused = nil
         it.state = .sending
-        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 6_000), [])
+        XCTAssertEqual(MessageOutbox.due([it], now: 10_000, online: true, backAt: 5_000, loadedAt: 6_000, others: [], from: nil), [])
     }
 }

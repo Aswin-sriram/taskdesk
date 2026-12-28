@@ -2995,8 +2995,7 @@ struct TaskChat: View {
                 try await SendOrder.run(id) { try await st.mutate(id, .reply(mode)) { try await api.reply(id, text: reply, mode: mode, askId: askId, note: note, key: kept.key) } }
                 MessageOutbox.shared.remove(kept.id)
                 // A later message of mine went through: older "Not sent" ones of this task wait for Retry (#7396).
-                MessageOutbox.shared.wentThrough(taskId: id, pressed: kept.at)
-                VoiceOutbox.shared.wentThrough(taskId: id, pressed: kept.at)
+                Outboxes.wentThrough(taskId: id, pressed: kept.at)
                 if let i = outbox.firstIndex(where: { $0.id == local.id }) { outbox[i].accepted = true }
                 await load()
                 await st.refresh()

@@ -227,8 +227,7 @@ final class VoiceOutbox: ObservableObject {
         guard let went = items.filter(gone).map(\.at).max() else { return }
         items.removeAll(where: gone)
         // One the chat shows did go through (its answer may be lost): older ones wait for Retry, as after an answer.
-        wentThrough(taskId: taskId, pressed: went)
-        MessageOutbox.shared.wentThrough(taskId: taskId, pressed: went)
+        Outboxes.wentThrough(taskId: taskId, pressed: went)
     }
 
     private func run(_ id: String, store: Store, onFail: (@MainActor (String) -> Void)?) async {
@@ -248,8 +247,7 @@ final class VoiceOutbox: ObservableObject {
             try? FileManager.default.removeItem(at: Self.dir.appendingPathComponent(it.file))
             update(id) { $0.sent = true }
             // A later message of mine went through: older "Not sent" ones of this task wait for Retry (#7396).
-            wentThrough(taskId: it.taskId, pressed: it.at)
-            MessageOutbox.shared.wentThrough(taskId: it.taskId, pressed: it.at)
+            Outboxes.wentThrough(taskId: it.taskId, pressed: it.at)
             // The chat normally shows it within a second (settle); this is only for a screen that was closed. Text made on
             // this phone went out as a plain message (no recording id to settle by): it leaves once the chat reloaded.
             if it.onDevice == true { items.removeAll { $0.id == id }; return }

@@ -151,7 +151,7 @@ object VoiceOutbox {
         if (next.size == now.size) return
         update { next }
         // One the chat shows did go through (its answer may be lost): older ones wait for Retry, as after an answer.
-        now.filter { c -> next.none { it.id == c.id } }.maxOfOrNull { it.at }?.let { wentThrough(taskId, it); TextOutbox.wentThrough(taskId, it) }
+        now.filter { c -> next.none { it.id == c.id } }.maxOfOrNull { it.at }?.let { Outboxes.wentThrough(taskId, it) }
     }
 
     /** A recording is uploading or going out now: the phone does not switch servers until it is through. */
@@ -183,8 +183,7 @@ object VoiceOutbox {
             dir?.let { d -> File(d, it.file).delete() }
             change(id) { i -> i.copy(sent = true) }
             // A later message of mine went through: older "Not sent" ones of this task wait for Retry (#7396).
-            wentThrough(it.taskId, it.at)
-            TextOutbox.wentThrough(it.taskId, it.at)
+            Outboxes.wentThrough(it.taskId, it.at)
             done(null)
             onSent()
             // The chat normally shows it within seconds (settle); this is only for a screen that was closed.
