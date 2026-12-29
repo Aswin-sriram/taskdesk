@@ -117,13 +117,6 @@ enum OutboxRules {
     }
 }
 
-/// Text replies that did not get through (web/outbox.ts): kept as "Not sent" in the chat with Retry and Edit, saved on
-/// this phone (also across an app restart), each for the saved server it was written for, and sent again by themselves
-/// once the connection is back (`OutboxRules.resendNow`), always with the same Idempotency-Key, so the service never
-/// takes one twice. Voice messages have their own outbox (VoiceOutbox.swift); its failed ones go out again here too.
-/// - A reply goes in when it is sent (state sending). The chat's own bubble shows it while the first send runs
-///   (`ChatOutgoing`, the same id after `ChatModel.localPrefix`); it leaves at once when the service took it.
-/// - It settles (leaves) when the task's chat shows its copy (`settle`, on every load of the chat).
 /// Both outboxes of the phone (texts and voice messages): a message of mine in `taskId` pressed at `pressed` went
 /// through, so the "Not sent" ones pressed before it wait for Retry (`OutboxRules.overtakenBy`, #7396). One place for
 /// every "went through" spot: an answer, a settled copy, a voice message delivered.
@@ -135,6 +128,13 @@ enum Outboxes {
     }
 }
 
+/// Text replies that did not get through (web/outbox.ts): kept as "Not sent" in the chat with Retry and Edit, saved on
+/// this phone (also across an app restart), each for the saved server it was written for, and sent again by themselves
+/// once the connection is back (`OutboxRules.resendNow`), always with the same Idempotency-Key, so the service never
+/// takes one twice. Voice messages have their own outbox (VoiceOutbox.swift); its failed ones go out again here too.
+/// - A reply goes in when it is sent (state sending). The chat's own bubble shows it while the first send runs
+///   (`ChatOutgoing`, the same id after `ChatModel.localPrefix`); it leaves at once when the service took it.
+/// - It settles (leaves) when the task's chat shows its copy (`settle`, on every load of the chat).
 @MainActor
 final class MessageOutbox: ObservableObject {
     static let shared = MessageOutbox(file: MessageOutbox.defaultFile)
